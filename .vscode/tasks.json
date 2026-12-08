@@ -1,0 +1,45 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Start MCA Chess Server",
+            "type": "shell",
+            "command": "npm.cmd",
+            "args": [
+                "run",
+                "start"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}\\server",
+                "env": {
+                    "ADMIN_USER": "admin",
+                    "ADMIN_PASS": "${input:adminPassword}"
+                }
+            },
+            "isBackground": true,
+            "problemMatcher": {
+                "owner": "custom",
+                "pattern": {
+                    "regexp": "^$"
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": ".*Server running.*",
+                    "endsPattern": ".*Server running.*"
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated"
+            }
+        }
+    ],
+    "inputs": [
+        {
+            "id": "adminPassword",
+            "type": "promptString",
+            "description": "Set the initial admin password (minimum 12 characters)",
+            "password": true
+        }
+    ]
+}
