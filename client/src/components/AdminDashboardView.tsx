@@ -21,7 +21,7 @@ import { api, downloadWithAuth, setAuthSession } from '../api';
 import type {
   AuditLogEntry,
   AuthUser,
-  FairPlayReport,1
+  FairPlayReport,
   MatchSummary,
   RefereeInfo,
   SectionCode,
