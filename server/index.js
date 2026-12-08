@@ -2336,7 +2336,7 @@ function createApp() {
   return { app, activateCountdownIfDue, emitLiveUpdate };
 }
 
-async function startServer() {
+async function initializeDatabase() {
   const dbMode = await initDb();
   const existingUser = await q1({ query }, 'SELECT 1 AS x FROM admin_users');
   if (!existingUser) {
@@ -2351,7 +2351,11 @@ async function startServer() {
     );
     console.log(`[MCA Chess] Seeded default admin account: username="${adminUser}"`);
   }
+  return dbMode;
+}
 
+async function startServer() {
+  const dbMode = await initializeDatabase();
   const port = Number(process.env.PORT || 3000);
   const { app, activateCountdownIfDue, emitLiveUpdate } = createApp();
 
@@ -2423,4 +2427,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createApp, startServer };
+module.exports = { createApp, initializeDatabase, startServer };
