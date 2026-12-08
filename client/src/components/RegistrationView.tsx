@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle2, ShieldAlert, UserPlus, Users, Award, XCircle, Shuffle, Clock } from 'lucide-react';
+import { CheckCircle2, ShieldAlert, UserPlus, Users, Award, XCircle, Shuffle, Clock, LogIn } from 'lucide-react';
 import { api } from '../api';
 import type { SectionCode, Student, TournamentStats } from '../types';
 
@@ -8,8 +8,9 @@ export const RegistrationView: React.FC<{
   stats: TournamentStats | null;
   refreshSignal: number;
   onRegistered: () => void;
+  onPlayerLogin: () => void;
   onToast: (msg: string, isError?: boolean) => void;
-}> = ({ stats, refreshSignal, onRegistered, onToast }) => {
+}> = ({ stats, refreshSignal, onRegistered, onPlayerLogin, onToast }) => {
   const [name, setName] = useState('');
   const [regNo, setRegNo] = useState('');
   const [section, setSection] = useState<SectionCode>('A');
@@ -18,6 +19,10 @@ export const RegistrationView: React.FC<{
   const [accepted, setAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [students, setStudents] = useState<Student[]>([]);
+  const [loginName, setLoginName] = useState(() => sessionStorage.getItem('mca_player_name') || '');
+  const [loginRegNo, setLoginRegNo] = useState(() => sessionStorage.getItem('mca_my_reg') || '');
+  const [loginError, setLoginError] = useState('');
+  const [loginSubmitting, setLoginSubmitting] = useState(false);
 
   useEffect(() => {
     api<Student[]>('/students')
@@ -45,6 +50,7 @@ export const RegistrationView: React.FC<{
       onToast('You must accept the Fair-Play Policy to register', true);
       return;
     }
+
     setSubmitting(true);
     try {
       await api('/students', {
@@ -70,6 +76,31 @@ export const RegistrationView: React.FC<{
       onToast(err instanceof Error ? err.message : 'Registration failed', true);
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handlePlayerLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setLoginError('');
+    setLoginSubmitting(true);
+    try {
+      const result = await api<{ student: { name: string; reg_no: string } }>('/player/login', {
+        method: 'POST',
+        body: {
+          name: loginName.trim(),
+          reg_no: loginRegNo.trim().toUpperCase(),
+        },
+      });
+      sessionStorage.setItem('mca_player_name', result.student.name);
+      sessionStorage.setItem('mca_my_reg', result.student.reg_no);
+      onToast(`Welcome back, ${result.student.name}`);
+      onPlayerLogin();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Player login failed';
+      setLoginError(message);
+      onToast(message, true);
+    } finally {
+      setLoginSubmitting(false);
     }
   }
 
@@ -153,6 +184,50 @@ export const RegistrationView: React.FC<{
             <UserPlus className="w-5 h-5" aria-hidden="true" />
             <h3 className="font-display text-lg font-bold">Student Tournament Registration</h3>
           </div>
+
+          <form onSubmit={handlePlayerLogin} className="mb-5 rounded-xl border border-gold-500/30 bg-black/40 p-4 space-y-3">
+            <div className="flex items-center gap-2 text-gold-300">
+              <LogIn className="w-4 h-4" aria-hidden="true" />
+              <h4 className="text-sm font-bold">Already registered? Player Login</h4>
+            </div>
+            <p className="text-xs text-slate-300">
+              Sign in with the same full name and register number you used when you registered. This works even when registration is closed.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="player-login-name" className="block text-xs text-slate-300 mb-1">Full name</label>
+                <input
+                  id="player-login-name"
+                  required
+                  autoComplete="name"
+                  value={loginName}
+                  onChange={(e) => setLoginName(e.target.value)}
+                  placeholder="Your registered name"
+                  className="w-full px-3 py-2 rounded-lg bg-black border border-gold-500/40 text-sm text-white focus:outline-none focus:border-gold-400"
+                />
+              </div>
+              <div>
+                <label htmlFor="player-login-reg" className="block text-xs text-slate-300 mb-1">Register number</label>
+                <input
+                  id="player-login-reg"
+                  required
+                  autoComplete="username"
+                  value={loginRegNo}
+                  onChange={(e) => setLoginRegNo(e.target.value.toUpperCase())}
+                  placeholder="Your register number"
+                  className="w-full px-3 py-2 rounded-lg bg-black border border-gold-500/40 text-sm font-mono text-white focus:outline-none focus:border-gold-400"
+                />
+              </div>
+            </div>
+            {loginError && <p role="alert" className="text-xs text-rose-300">{loginError}</p>}
+            <button
+              type="submit"
+              disabled={loginSubmitting}
+              className="px-4 py-2 rounded-lg bg-gold-500 text-black font-bold text-sm hover:bg-gold-400 disabled:opacity-50"
+            >
+              {loginSubmitting ? 'Signing in...' : 'Login to Player Page'}
+            </button>
+          </form>
 
           {stats?.reg_status !== 'open' ? (
             <div className="rounded-xl bg-rose-500/10 border border-rose-500/40 p-5 text-sm text-rose-200">

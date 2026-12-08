@@ -333,6 +333,7 @@ export default function App() {
                 stats={stats}
                 refreshSignal={refreshSignal}
                 onRegistered={() => setRefreshSignal((n) => n + 1)}
+                onPlayerLogin={() => navigate('live')}
                 onToast={showToast}
               />
             )}
